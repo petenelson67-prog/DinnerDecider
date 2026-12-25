@@ -34,11 +34,13 @@ import kotlinx.coroutines.launch
 fun RecipeDetailScreen(
     vm: DinnerViewModel,
     recipeId: String?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenShop: () -> Unit = {}
 ) {
     val recipe = remember(recipeId) { vm.findRecipeById(recipeId) }
     val pantry by vm.pantry.collectAsState()
     val favorites by vm.favorites.collectAsState()
+    val shopPlanIds by vm.shoppingPlanRecipeIds.collectAsState()
     val scope = rememberCoroutineScope()
 
     if (recipe == null) {
@@ -56,6 +58,7 @@ fun RecipeDetailScreen(
     }
 
     val isFavorite = favorites.any { it.recipeId == recipe.id }
+    val inShopList = recipe.id in shopPlanIds
     val (matched, missing) = remember(pantry, recipe) {
         IngredientMatcher.matchRecipeIngredients(pantry.map { it.name }, recipe.ingredients)
     }
@@ -93,8 +96,16 @@ fun RecipeDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(onClick = { scope.launch { vm.toggleFavorite(recipe) } }) {
-                    Text(if (isFavorite) "Remove from Favorites" else "Save Favorite")
+                Button(onClick = { vm.toggleRecipeInShoppingPlan(recipe.id) }) {
+                    Text(if (inShopList) "In Shop List ✓" else "Add to Shop List")
+                }
+                if (inShopList) {
+                    OutlinedButton(onClick = onOpenShop) {
+                        Text("Open Shop List")
+                    }
+                }
+                OutlinedButton(onClick = { scope.launch { vm.toggleFavorite(recipe) } }) {
+                    Text(if (isFavorite) "Saved Favorite" else "Save Favorite")
                 }
                 OutlinedButton(onClick = onBack) {
                     Text("Back")

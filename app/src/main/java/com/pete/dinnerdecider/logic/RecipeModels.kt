@@ -41,7 +41,9 @@ data class UserPreferences(
     val maxCookMinutes: Int = 35,
     val travelLimitMiles: Int = 5,
     val locationArea: String = "Treasure Island, FL",
-    val hasConfigured: Boolean = false
+    val hasConfigured: Boolean = false,
+    val preferredStoreChain: String = "PUBLIX",
+    val preferredStoreNumber: String = "1305"
 )
 
 enum class RestaurantSource(val label: String) {

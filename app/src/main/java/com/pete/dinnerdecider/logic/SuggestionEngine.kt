@@ -1,5 +1,9 @@
 package com.pete.dinnerdecider.logic
 
+import com.pete.dinnerdecider.grocery.OfferIngredientMatcher
+import com.pete.dinnerdecider.grocery.StoreOffer
+import java.util.Locale
+
 data class SuggestionQuery(
     val mode: DiningMode = DiningMode.COOKING,
     val ketoStrict: Boolean = true,
@@ -10,7 +14,8 @@ data class SuggestionQuery(
     val travelLimitMiles: Int = 5,
     val locationArea: String = "Treasure Island, FL",
     val excludeRecipeIds: Set<String> = emptySet(),
-    val limit: Int = 5
+    val limit: Int = 5,
+    val validStoreOffers: List<StoreOffer> = emptyList()
 )
 
 data class ScoredRecipe(
@@ -18,7 +23,9 @@ data class ScoredRecipe(
     val score: Int,
     val matchedPantryIngredients: List<String>,
     val missingIngredients: List<String>,
-    val reasonSummary: String
+    val reasonSummary: String,
+    val matchedMissingOfferCount: Int = 0,
+    val partialCheckoutEstimateDollars: Double? = null
 )
 
 enum class ConstraintAdjustmentKind {
@@ -112,6 +119,7 @@ object SuggestionEngine {
         val scored = unseen.map { recipe -> scoreRecipe(recipe, q, normalizedCuisine) }
             .sortedWith(
                 compareByDescending<ScoredRecipe> { it.score }
+                    .thenBy { it.missingIngredients.size }
                     .thenByDescending { it.matchedPantryIngredients.size }
                     .thenBy { it.recipe.cookTimeMinutes }
                     .thenBy { it.recipe.id }
@@ -134,21 +142,35 @@ object SuggestionEngine {
             recipe.tags.any { it.equals(normalizedCuisine, ignoreCase = true) }
     }
 
+    /**
+     * Practical dinner ranking:
+     * 1. Confirmed pantry coverage & fewer missing purchases needed (dominant)
+     * 2. Cuisine preference, prep time fit, keto suitability
+     * 3. Modest bonus (capped at +6) ONLY when verified current offers match missing required items.
+     *    A sale NEVER automatically outranks a meal with better pantry coverage or fewer missing buys.
+     */
     private fun scoreRecipe(
         recipe: Recipe,
         q: SuggestionQuery,
         normalizedCuisine: String?
     ): ScoredRecipe {
         val (matched, missing) = IngredientMatcher.matchRecipeIngredients(q.pantry, recipe.ingredients)
-        val requiredTotal = recipe.ingredients.count { !it.optional }.coerceAtLeast(1)
+        val required = recipe.ingredients.filter { !it.optional }
+        val requiredTotal = required.size.coerceAtLeast(1)
         val matchedRequiredCount = matched.count { !it.optional }
+        val missingRequired = missing.filter { !it.optional }
+        val missingRequiredCount = missingRequired.size
 
-        var score = 10 // Base score for meeting all constraints
-        score += matched.size * 15
-        score += (matchedRequiredCount * 20) / requiredTotal
+        var score = 20 // Base score for meeting all constraints
+        score += (matchedRequiredCount * 45) / requiredTotal
+        score += matchedRequiredCount * 10
+        score -= missingRequiredCount * 8
+        if (missingRequiredCount == 0) {
+            score += 18
+        }
 
         if (normalizedCuisine != null && matchesCuisine(recipe, normalizedCuisine)) {
-            score += 25
+            score += 22
         }
         if (recipe.cookTimeMinutes <= 25) {
             score += 10
@@ -156,18 +178,44 @@ object SuggestionEngine {
             score += 5
         }
         if (q.ketoStrict && recipe.ketoSuitability == KetoSuitability.STRICT_KETO) {
-            score += 10
+            score += 8
+        }
+
+        // Modest verified-offer bonus on missing required items ONLY (capped at +6)
+        var matchedOfferCount = 0
+        var checkoutSum = 0.0
+        var hasCheckout = false
+        if (q.validStoreOffers.isNotEmpty() && missingRequired.isNotEmpty()) {
+            for (ing in missingRequired) {
+                val m = OfferIngredientMatcher.findBestOfferForIngredient(ing, q.validStoreOffers)
+                if (m != null) {
+                    matchedOfferCount++
+                    m.pricing.checkoutCostDollars?.let {
+                        checkoutSum += it
+                        hasCheckout = true
+                    }
+                }
+            }
+            if (matchedOfferCount > 0) {
+                score += (matchedOfferCount * 2).coerceAtMost(6)
+            }
         }
 
         val matchedNames = matched.map { it.name }
-        val missingNames = missing.filter { !it.optional }.map { it.name }
+        val missingNames = missingRequired.map { it.name }
 
         val parts = mutableListOf<String>()
-        parts.add("Score $score")
+        if (matchedRequiredCount > 0) parts.add("$matchedRequiredCount/$requiredTotal in pantry")
+        if (missingRequiredCount == 0) {
+            parts.add("0 to buy")
+        } else {
+            parts.add("$missingRequiredCount to buy")
+        }
         parts.add("${recipe.cookTimeMinutes} min")
         parts.add(recipe.ketoSuitability.label)
-        if (matchedNames.isNotEmpty()) {
-            parts.add("Pantry matches (${matchedNames.size}): ${matchedNames.take(3).joinToString(", ")}")
+        if (matchedOfferCount > 0) {
+            val est = if (hasCheckout) " (~$" + String.format(Locale.US, "%.2f", checkoutSum) + " partial)" else ""
+            parts.add("$matchedOfferCount on ad$est")
         }
 
         return ScoredRecipe(
@@ -175,7 +223,9 @@ object SuggestionEngine {
             score = score,
             matchedPantryIngredients = matchedNames,
             missingIngredients = missingNames,
-            reasonSummary = parts.joinToString(" · ")
+            reasonSummary = parts.joinToString(" · "),
+            matchedMissingOfferCount = matchedOfferCount,
+            partialCheckoutEstimateDollars = if (hasCheckout) checkoutSum else null
         )
     }
 

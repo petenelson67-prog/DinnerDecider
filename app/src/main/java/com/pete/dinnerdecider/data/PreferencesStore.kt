@@ -25,7 +25,9 @@ class PreferencesStore(private val prefs: SharedPreferences) {
             maxCookMinutes = prefs.getInt(KEY_MAX_COOK_MINUTES, 35).coerceIn(10, 90),
             travelLimitMiles = prefs.getInt(KEY_TRAVEL_MILES, 5).coerceIn(1, 25),
             locationArea = prefs.getString(KEY_LOCATION_AREA, "Treasure Island, FL") ?: "Treasure Island, FL",
-            hasConfigured = prefs.getBoolean(KEY_HAS_CONFIGURED, false)
+            hasConfigured = prefs.getBoolean(KEY_HAS_CONFIGURED, false),
+            preferredStoreChain = prefs.getString(KEY_PREFERRED_STORE_CHAIN, "PUBLIX") ?: "PUBLIX",
+            preferredStoreNumber = prefs.getString(KEY_PREFERRED_STORE_NUMBER, "1305") ?: "1305"
         )
     }
 
@@ -39,6 +41,8 @@ class PreferencesStore(private val prefs: SharedPreferences) {
             .putInt(KEY_TRAVEL_MILES, userPrefs.travelLimitMiles.coerceIn(1, 25))
             .putString(KEY_LOCATION_AREA, userPrefs.locationArea)
             .putBoolean(KEY_HAS_CONFIGURED, userPrefs.hasConfigured)
+            .putString(KEY_PREFERRED_STORE_CHAIN, userPrefs.preferredStoreChain)
+            .putString(KEY_PREFERRED_STORE_NUMBER, userPrefs.preferredStoreNumber)
             .apply()
     }
 
@@ -46,11 +50,13 @@ class PreferencesStore(private val prefs: SharedPreferences) {
         private const val PREFS_NAME = "dinner_decider_prefs"
         private const val KEY_MODE = "mode"
         private const val KEY_KETO_STRICT = "keto_strict"
-        private const val KEY_INCLUDE_ADAPTABLE = "include_adaptable_keto"
+        private const val KEY_INCLUDE_ADAPTABLE = "include_adaptable"
         private const val KEY_CUISINE = "cuisine"
         private const val KEY_MAX_COOK_MINUTES = "max_cook_minutes"
-        private const val KEY_TRAVEL_MILES = "travel_limit_miles"
+        private const val KEY_TRAVEL_MILES = "travel_miles"
         private const val KEY_LOCATION_AREA = "location_area"
         private const val KEY_HAS_CONFIGURED = "has_configured"
+        private const val KEY_PREFERRED_STORE_CHAIN = "preferred_store_chain"
+        private const val KEY_PREFERRED_STORE_NUMBER = "preferred_store_number"
     }
 }

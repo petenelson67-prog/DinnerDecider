@@ -46,13 +46,15 @@ import kotlinx.coroutines.launch
 fun SuggestionsScreen(
     vm: DinnerViewModel,
     onOpenRecipe: (String) -> Unit,
-    onEditPreferences: () -> Unit
+    onEditPreferences: () -> Unit,
+    onOpenShop: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs by vm.preferences.collectAsState()
     val result by vm.suggestionResult.collectAsState()
     val favorites by vm.favorites.collectAsState()
+    val shopPlanIds by vm.shoppingPlanRecipeIds.collectAsState()
     val excludedIds by vm.excludedRecipeIds.collectAsState()
     val liveResult by vm.liveRestaurantResult.collectAsState()
     val isSearching by vm.isSearchingRestaurants.collectAsState()
@@ -103,8 +105,13 @@ fun SuggestionsScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    TextButton(onClick = onEditPreferences) {
-                        Text("Edit Preferences")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = onEditPreferences) {
+                            Text("Edit Preferences")
+                        }
+                        TextButton(onClick = onOpenShop) {
+                            Text(if (shopPlanIds.isEmpty()) "Shop for Tonight" else "Shop List (${shopPlanIds.size})")
+                        }
                     }
                 }
             }
@@ -239,8 +246,10 @@ fun SuggestionsScreen(
                 RecipePickCard(
                     scored = scored,
                     isFavorite = scored.recipe.id in favoriteRecipeIds,
+                    inShopList = scored.recipe.id in shopPlanIds,
                     onClick = { onOpenRecipe(scored.recipe.id) },
-                    onToggleFavorite = { scope.launch { vm.toggleFavorite(scored.recipe) } }
+                    onToggleFavorite = { scope.launch { vm.toggleFavorite(scored.recipe) } },
+                    onToggleShop = { vm.toggleRecipeInShoppingPlan(scored.recipe.id) }
                 )
             }
 
@@ -270,8 +279,10 @@ fun SuggestionsScreen(
 private fun RecipePickCard(
     scored: ScoredRecipe,
     isFavorite: Boolean,
+    inShopList: Boolean,
     onClick: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onToggleShop: () -> Unit
 ) {
     ElevatedCard(
         modifier = Modifier
@@ -289,6 +300,11 @@ private fun RecipePickCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(scored.recipe.summary, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                scored.reasonSummary,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
 
             if (scored.matchedPantryIngredients.isNotEmpty()) {
                 Text(
@@ -318,6 +334,9 @@ private fun RecipePickCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(onClick = onClick) { Text("View Recipe") }
+                OutlinedButton(onClick = onToggleShop) {
+                    Text(if (inShopList) "In Shop List" else "Add to Shop")
+                }
                 OutlinedButton(onClick = onToggleFavorite) {
                     Text(if (isFavorite) "Saved Favorite" else "Save Favorite")
                 }

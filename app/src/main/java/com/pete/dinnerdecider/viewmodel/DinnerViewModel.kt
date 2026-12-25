@@ -5,12 +5,21 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pete.dinnerdecider.BuildConfig
+import com.pete.dinnerdecider.data.AppDatabase
 import com.pete.dinnerdecider.data.BackupCodec
 import com.pete.dinnerdecider.data.BackupParseResult
 import com.pete.dinnerdecider.data.FavoriteMeal
 import com.pete.dinnerdecider.data.PantryItem
 import com.pete.dinnerdecider.data.PreferencesStore
 import com.pete.dinnerdecider.data.ReposProvider
+import com.pete.dinnerdecider.grocery.ConsolidatedShoppingList
+import com.pete.dinnerdecider.grocery.KnownStores
+import com.pete.dinnerdecider.grocery.PreferredStore
+import com.pete.dinnerdecider.grocery.ShopDate
+import com.pete.dinnerdecider.grocery.ShoppingListBuilder
+import com.pete.dinnerdecider.grocery.StoreOffer
+import com.pete.dinnerdecider.grocery.StoreOffersLoadResult
+import com.pete.dinnerdecider.grocery.StoreOffersRepository
 import com.pete.dinnerdecider.logic.ConstraintAdjustment
 import com.pete.dinnerdecider.logic.ConstraintAdjustmentKind
 import com.pete.dinnerdecider.logic.DiningMode
@@ -35,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,9 +60,30 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     private val prefsStore = PreferencesStore(app)
     private val pantryRepo = ReposProvider.pantry(app)
     private val favoritesRepo = ReposProvider.favorites(app)
+    private val storeOffersRepo = StoreOffersRepository(AppDatabase.get(app).storeOffers())
 
     private val _preferences = MutableStateFlow(prefsStore.load())
     val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
+
+    val preferredStore: StateFlow<PreferredStore> = _preferences
+        .map { KnownStores.resolve(it.preferredStoreChain, it.preferredStoreNumber) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            KnownStores.resolve(_preferences.value.preferredStoreChain, _preferences.value.preferredStoreNumber)
+        )
+
+    private val _selectedShopDate = MutableStateFlow(ShopDate.today())
+    val selectedShopDate: StateFlow<ShopDate> = _selectedShopDate.asStateFlow()
+
+    private val _storeOffersState = MutableStateFlow<StoreOffersLoadResult?>(null)
+    val storeOffersState: StateFlow<StoreOffersLoadResult?> = _storeOffersState.asStateFlow()
+
+    private val _isLoadingOffers = MutableStateFlow(false)
+    val isLoadingOffers: StateFlow<Boolean> = _isLoadingOffers.asStateFlow()
+
+    private val _shoppingPlanRecipeIds = MutableStateFlow<List<String>>(emptyList())
+    val shoppingPlanRecipeIds: StateFlow<List<String>> = _shoppingPlanRecipeIds.asStateFlow()
 
     val pantry: StateFlow<List<PantryItem>> = pantryRepo.all()
         .catch { emit(emptyList()) }
@@ -65,11 +96,18 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     private val _excludedRecipeIds = MutableStateFlow<Set<String>>(emptySet())
     val excludedRecipeIds: StateFlow<Set<String>> = _excludedRecipeIds.asStateFlow()
 
+    private fun extractValidOffers(state: StoreOffersLoadResult?): List<StoreOffer> = when (state) {
+        is StoreOffersLoadResult.Fresh -> state.validOffers
+        is StoreOffersLoadResult.CachedOffline -> state.validOffers
+        else -> emptyList()
+    }
+
     val suggestionResult: StateFlow<SuggestionResult> = combine(
         _preferences,
         pantry,
-        _excludedRecipeIds
-    ) { prefs, pantryItems, excluded ->
+        _excludedRecipeIds,
+        _storeOffersState
+    ) { prefs, pantryItems, excluded, offersState ->
         SuggestionEngine.suggest(
             SuggestionQuery(
                 mode = prefs.mode,
@@ -80,13 +118,41 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
                 maxCookMinutes = prefs.maxCookMinutes,
                 travelLimitMiles = prefs.travelLimitMiles,
                 locationArea = prefs.locationArea,
-                excludeRecipeIds = excluded
+                excludeRecipeIds = excluded,
+                validStoreOffers = extractValidOffers(offersState)
             )
         )
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
         SuggestionEngine.suggest(SuggestionQuery())
+    )
+
+    val consolidatedShoppingList: StateFlow<ConsolidatedShoppingList> = combine(
+        _shoppingPlanRecipeIds,
+        pantry,
+        _storeOffersState,
+        _selectedShopDate,
+        preferredStore
+    ) { planIds, pantryItems, offersState, shopDate, store ->
+        val recipes = planIds.mapNotNull { RecipeCatalog.findById(it) }
+        ShoppingListBuilder.build(
+            recipes = recipes,
+            confirmedPantryNames = pantryItems.map { it.name },
+            validOffersForDate = extractValidOffers(offersState),
+            shoppingDate = shopDate,
+            store = store
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        ShoppingListBuilder.build(
+            recipes = emptyList(),
+            confirmedPantryNames = emptyList(),
+            validOffersForDate = emptyList(),
+            shoppingDate = _selectedShopDate.value,
+            store = preferredStore.value
+        )
     )
 
     private val _liveRestaurantResult = MutableStateFlow<RestaurantLookupResult?>(null)
@@ -126,15 +192,64 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(locationArea = area)
     }
 
+    fun selectPreferredStore(store: PreferredStore) {
+        updatePrefs(resetExclusions = false) {
+            it.copy(
+                preferredStoreChain = store.chain.name,
+                preferredStoreNumber = store.storeNumber
+            )
+        }
+        refreshStoreOffers(forceRefresh = false)
+    }
+
+    fun selectCustomPublixStore(rawNumber: String): Boolean {
+        val digits = rawNumber.trim().trimStart('#').filter { it.isDigit() }
+        if (digits.isEmpty() || digits.length > 5) return false
+        val store = KnownStores.customPublix(digits)
+        selectPreferredStore(store)
+        return true
+    }
+
+    fun selectShopDate(date: ShopDate) {
+        _selectedShopDate.value = date
+        refreshStoreOffers(forceRefresh = false)
+    }
+
+    fun refreshStoreOffers(forceRefresh: Boolean = true) {
+        val store = KnownStores.resolve(
+            _preferences.value.preferredStoreChain,
+            _preferences.value.preferredStoreNumber
+        )
+        val date = _selectedShopDate.value
+        viewModelScope.launch {
+            _isLoadingOffers.value = true
+            val result = withContext(Dispatchers.IO) {
+                storeOffersRepo.loadOffers(store, date, forceRefresh = forceRefresh)
+            }
+            _storeOffersState.value = result
+            _isLoadingOffers.value = false
+        }
+    }
+
+    fun toggleRecipeInShoppingPlan(recipeId: String) {
+        val current = _shoppingPlanRecipeIds.value
+        _shoppingPlanRecipeIds.value = if (recipeId in current) {
+            current.filterNot { it == recipeId }
+        } else {
+            current + recipeId
+        }
+    }
+
+    fun clearShoppingPlan() {
+        _shoppingPlanRecipeIds.value = emptyList()
+    }
+
     fun markConfigured() {
         if (!_preferences.value.hasConfigured) {
             updatePrefs(resetExclusions = false) { it }
         }
     }
 
-    /**
-     * Rerolls eligible recommendations without mutating travel limit or any other constraint.
-     */
     fun reroll() {
         val currentPicks = suggestionResult.value.picks
         if (currentPicks.isNotEmpty()) {

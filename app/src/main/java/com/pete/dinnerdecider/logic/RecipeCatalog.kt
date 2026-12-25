@@ -10,7 +10,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Served over crisp lettuce with avocado and lime; no tortillas or rice.",
+            ketoNote = "Strict keto (2 servings): 1 lb chicken, 1 bell pepper, 1/2 onion, 1 avocado, olive oil, and romaine — no tortillas, rice, or added sugars.",
             summary = "Seared spiced chicken with charred bell peppers and onions over greens.",
             ingredients = listOf(
                 RecipeIngredient("Chicken breast", "1 lb, sliced", "chicken"),
@@ -20,7 +20,8 @@ object RecipeCatalog {
                 RecipeIngredient("Lime", "1, wedged", "lime"),
                 RecipeIngredient("Avocado", "1, sliced", "avocado"),
                 RecipeIngredient("Lettuce", "3 cups, shredded", "lettuce"),
-                RecipeIngredient("Cumin & chili powder", "2 tsp total", "chili powder", optional = true)
+                RecipeIngredient("Cumin & chili powder", "2 tsp total", "chili powder", optional = true),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Toss sliced chicken with 1 tbsp olive oil, cumin, chili powder, salt, and pepper.",
@@ -38,7 +39,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Naturally low-carb protein and butter pan sauce; pair with green vegetables.",
+            ketoNote = "Strict keto (2 servings): 1.25 lb ribeye/sirloin seared in 3 tbsp butter and 1 tbsp olive oil with garlic — zero starches or sugars.",
             summary = "Pan-seared ribeye or sirloin basted with garlic herb butter and asparagus.",
             ingredients = listOf(
                 RecipeIngredient("Steak (ribeye or sirloin)", "2 steaks (~1.25 lb)", "steak"),
@@ -46,7 +47,8 @@ object RecipeCatalog {
                 RecipeIngredient("Garlic", "3 cloves, smashed", "garlic"),
                 RecipeIngredient("Olive oil", "1 tbsp", "olive oil"),
                 RecipeIngredient("Asparagus", "1 bunch, trimmed", "asparagus"),
-                RecipeIngredient("Fresh parsley", "2 tbsp, chopped", "parsley", optional = true)
+                RecipeIngredient("Fresh parsley", "2 tbsp, chopped", "parsley", optional = true),
+                RecipeIngredient("Salt & black pepper", "1.5 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Pat steaks dry and season generously on both sides with salt and black pepper.",
@@ -64,7 +66,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "All the taco flavors over crisp romaine with cheese, sour cream, and avocado—no tortilla chips.",
+            ketoNote = "Strict keto (3 servings): 1 lb ground beef, romaine, 1 cup cheddar, 1/2 cup sour cream, and 1 avocado — no tortilla chips or beans.",
             summary = "Seasoned ground beef over chopped lettuce with cheddar, tomato, avocado, and lime.",
             ingredients = listOf(
                 RecipeIngredient("Ground beef", "1 lb", "ground beef"),
@@ -74,7 +76,9 @@ object RecipeCatalog {
                 RecipeIngredient("Avocado", "1, diced", "avocado"),
                 RecipeIngredient("Sour cream", "3 tbsp", "sour cream"),
                 RecipeIngredient("Onion", "1/2 small, diced", "onion"),
-                RecipeIngredient("Lime", "1", "lime")
+                RecipeIngredient("Lime", "1", "lime"),
+                RecipeIngredient("Chili powder, cumin & garlic powder", "2 tsp total", "cumin", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Brown ground beef with diced onion in a skillet over medium-high heat for 7–8 minutes; drain excess fat.",
@@ -92,7 +96,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Served wrapped in crisp lettuce leaves or plated with pickles and avocado instead of a bun.",
+            ketoNote = "Strict keto (2 servings): 1 lb ground beef, 4 slices bacon, 4 slices cheddar, and lettuce wraps — no buns or sweetened sauces.",
             summary = "Juicy seared beef patties topped with melted cheddar and crisp bacon.",
             ingredients = listOf(
                 RecipeIngredient("Ground beef", "1 lb", "ground beef"),
@@ -100,7 +104,8 @@ object RecipeCatalog {
                 RecipeIngredient("Cheddar cheese", "2 slices", "cheddar cheese"),
                 RecipeIngredient("Lettuce", "4 large leaves", "lettuce"),
                 RecipeIngredient("Tomato", "4 slices", "tomato"),
-                RecipeIngredient("Onion", "4 thin rings", "onion")
+                RecipeIngredient("Onion", "4 thin rings", "onion"),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Cook bacon in a skillet until crisp; transfer to paper towels and leave 1 tsp drippings in the pan.",
@@ -118,7 +123,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Uses spiralized zucchini instead of pasta in a rich parmesan cream sauce.",
+            ketoNote = "Strict keto (2 servings): 1 lb shrimp over 3 medium zucchini noodles with 1/2 cup heavy cream, 3 tbsp butter, and 1/2 cup parmesan — no wheat pasta.",
             summary = "Plump garlic shrimp tossed with zucchini noodles in a quick parmesan cream sauce.",
             ingredients = listOf(
                 RecipeIngredient("Shrimp", "1 lb, peeled & deveined", "shrimp"),
@@ -126,7 +131,8 @@ object RecipeCatalog {
                 RecipeIngredient("Heavy cream", "3/4 cup", "heavy cream"),
                 RecipeIngredient("Parmesan cheese", "1/2 cup, grated", "parmesan cheese"),
                 RecipeIngredient("Butter", "2 tbsp", "butter"),
-                RecipeIngredient("Garlic", "3 cloves, minced", "garlic")
+                RecipeIngredient("Garlic", "3 cloves, minced", "garlic"),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Pat shrimp dry and season with salt and pepper.",
@@ -144,7 +150,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Omega-rich salmon roasted alongside olive-oil broccoli with fresh lemon.",
+            ketoNote = "Strict keto (2 servings): 1.25 lb salmon roasted with 4 cups broccoli, 2 tbsp olive oil, and lemon — high-protein, low-starch meal.",
             summary = "One-pan roasted salmon fillets and tender-crisp garlic broccoli.",
             ingredients = listOf(
                 RecipeIngredient("Salmon fillets", "2 fillets (~12 oz)", "salmon"),
@@ -152,7 +158,8 @@ object RecipeCatalog {
                 RecipeIngredient("Olive oil", "2 tbsp", "olive oil"),
                 RecipeIngredient("Garlic", "2 cloves, minced", "garlic"),
                 RecipeIngredient("Lemon", "1, sliced & juiced", "lemon"),
-                RecipeIngredient("Butter", "1 tbsp", "butter")
+                RecipeIngredient("Butter", "1 tbsp", "butter"),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Heat oven to 400°F (200°C) and line a sheet pan.",
@@ -170,7 +177,7 @@ object RecipeCatalog {
             cookTimeMinutes = 30,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Chicken thighs, olives, spinach, and feta with no pita or rice.",
+            ketoNote = "Strict keto (3 servings): 1.25 lb chicken thighs, 3 cups spinach, olives, and 1/2 cup feta in olive oil — no pita or rice.",
             summary = "Juicy lemon-oregano chicken simmered with olives, cherry tomatoes, spinach, and feta.",
             ingredients = listOf(
                 RecipeIngredient("Chicken thighs or breasts", "1 lb, bite-sized", "chicken"),
@@ -180,7 +187,9 @@ object RecipeCatalog {
                 RecipeIngredient("Feta cheese", "1/2 cup, crumbled", "feta cheese"),
                 RecipeIngredient("Olive oil", "2 tbsp", "olive oil"),
                 RecipeIngredient("Garlic", "2 cloves, minced", "garlic"),
-                RecipeIngredient("Lemon", "1", "lemon")
+                RecipeIngredient("Lemon", "1", "lemon"),
+                RecipeIngredient("Dried oregano", "1.5 tsp", "oregano", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Season chicken with dried oregano, salt, and pepper.",
@@ -198,7 +207,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Uses riced cauliflower and soy sauce/tamari instead of white rice.",
+            ketoNote = "Strict keto (2 servings): 1 lb shrimp, 12 oz riced cauliflower, 2 eggs, soy sauce/tamari, and sesame oil — replaces white rice.",
             summary = "Fast wok-style shrimp, scrambled egg, and green onions tossed with cauliflower rice.",
             ingredients = listOf(
                 RecipeIngredient("Cauliflower rice", "3 cups", "cauliflower rice"),
@@ -225,7 +234,7 @@ object RecipeCatalog {
             cookTimeMinutes = 30,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Rich parmesan-spinach cream sauce with no pasta needed.",
+            ketoNote = "Strict keto (3 servings): 1.25 lb chicken breasts, 3/4 cup heavy cream, 1/2 cup parmesan, and 3 cups spinach — no pasta or flour thickener.",
             summary = "Golden pan-seared chicken breasts simmered in a garlic, tomato, spinach, and parmesan cream sauce.",
             ingredients = listOf(
                 RecipeIngredient("Chicken breast", "1 lb", "chicken"),
@@ -234,7 +243,8 @@ object RecipeCatalog {
                 RecipeIngredient("Spinach", "2 cups", "spinach"),
                 RecipeIngredient("Tomato", "1 cup, diced or sun-dried", "tomato"),
                 RecipeIngredient("Garlic", "3 cloves, minced", "garlic"),
-                RecipeIngredient("Olive oil", "1 tbsp", "olive oil")
+                RecipeIngredient("Olive oil", "1 tbsp", "olive oil"),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Season chicken with salt, pepper, and Italian herbs; sear in olive oil 5–6 minutes per side until cooked through, then remove.",
@@ -251,7 +261,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 3,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Deconstructed egg roll filling with zero wrapper carbs.",
+            ketoNote = "Strict keto (3 servings): 1 lb ground pork/turkey, 14 oz coleslaw mix, soy sauce/tamari, garlic, and ginger — zero wrapper carbs.",
             summary = "Savory browned pork or sausage stir-fried with shredded cabbage, ginger, garlic, and sesame oil.",
             ingredients = listOf(
                 RecipeIngredient("Ground pork or sausage", "1 lb", "sausage"),
@@ -277,7 +287,7 @@ object RecipeCatalog {
             cookTimeMinutes = 18,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Whole-egg, vegetable, and cheese dinner ready in under 20 minutes.",
+            ketoNote = "Strict keto (2 servings): 6 eggs, 2 tbsp heavy cream, 8 oz mushrooms, 2 cups spinach, and 3/4 cup cheddar — no crust or flour.",
             summary = "Fluffy skillet frittata loaded with sautéed mushrooms, wilted spinach, and sharp cheddar.",
             ingredients = listOf(
                 RecipeIngredient("Eggs", "6", "egg"),
@@ -285,7 +295,10 @@ object RecipeCatalog {
                 RecipeIngredient("Spinach", "2 cups", "spinach"),
                 RecipeIngredient("Cheddar cheese", "3/4 cup, shredded", "cheddar cheese"),
                 RecipeIngredient("Butter", "1 tbsp", "butter"),
-                RecipeIngredient("Onion", "1/4 cup, diced", "onion")
+                RecipeIngredient("Onion", "1/4 cup, diced", "onion"),
+                RecipeIngredient("Olive oil", "1 tbsp", "olive oil", optional = false),
+                RecipeIngredient("Heavy cream", "2 tbsp", "heavy cream", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Whisk eggs with a splash of water or cream, salt, and pepper.",
@@ -303,7 +316,7 @@ object RecipeCatalog {
             cookTimeMinutes = 18,
             servings = 2,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Light, flaky fish sautéed in garlic butter with zucchini ribbons.",
+            ketoNote = "Strict keto (2 servings): 1.25 lb white fish fillets in 3 tbsp butter with 2 medium zucchini and lemon — no breading or starch.",
             summary = "Tender cod or mahi-mahi seared with lemon-garlic butter and sautéed zucchini.",
             ingredients = listOf(
                 RecipeIngredient("White fish fillets (cod, tilapia, or mahi-mahi)", "1 lb", "white fish"),
@@ -311,7 +324,9 @@ object RecipeCatalog {
                 RecipeIngredient("Olive oil", "1 tbsp", "olive oil"),
                 RecipeIngredient("Garlic", "2 cloves, minced", "garlic"),
                 RecipeIngredient("Lemon", "1", "lemon"),
-                RecipeIngredient("Zucchini", "2 medium, sliced", "zucchini")
+                RecipeIngredient("Zucchini", "2 medium, sliced", "zucchini"),
+                RecipeIngredient("Smoked paprika", "1 tsp", "paprika", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Pat fish fillets dry and season with salt, pepper, and paprika.",
@@ -328,7 +343,7 @@ object RecipeCatalog {
             cookTimeMinutes = 35,
             servings = 3,
             ketoSuitability = KetoSuitability.STRICT_KETO,
-            ketoNote = "Baked chicken topped with cream cheese, cheddar, jalapeño, and crisp bacon.",
+            ketoNote = "Strict keto (3 servings): 1.25 lb chicken breasts baked with 4 oz cream cheese, 1 cup cheddar, jalapeños, and 4 slices bacon — no breadcrumbs.",
             summary = "Comforting oven-baked chicken breasts topped with creamy cheddar, jalapeño slices, and bacon.",
             ingredients = listOf(
                 RecipeIngredient("Chicken breast", "1.5 lb", "chicken"),
@@ -336,7 +351,9 @@ object RecipeCatalog {
                 RecipeIngredient("Cheddar cheese", "3/4 cup, shredded", "cheddar cheese"),
                 RecipeIngredient("Bacon", "4 slices, cooked & crumbled", "bacon"),
                 RecipeIngredient("Jalapeño", "1–2, thinly sliced", "jalapeno"),
-                RecipeIngredient("Olive oil", "1 tbsp", "olive oil")
+                RecipeIngredient("Olive oil", "1 tbsp", "olive oil"),
+                RecipeIngredient("Garlic powder", "1 tsp", "garlic powder", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Preheat oven to 400°F (200°C) and rub chicken breasts with olive oil, salt, pepper, and garlic powder.",
@@ -356,7 +373,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 2,
             ketoSuitability = KetoSuitability.ADAPTABLE,
-            ketoNote = "Adaptable: serve over cauliflower rice instead of steamed rice and skip any sugar in the sauce.",
+            ketoNote = "Adaptable (3 servings): 1 lb steak and 4 cups broccoli are keto-friendly; omit optional steamed rice and check soy sauce/sauce for zero added sugar.",
             summary = "Tender seared beef strips and crisp broccoli florets in a savory garlic-ginger soy glaze.",
             ingredients = listOf(
                 RecipeIngredient("Steak (flank or sirloin)", "1 lb, thinly sliced", "steak"),
@@ -383,7 +400,7 @@ object RecipeCatalog {
             cookTimeMinutes = 30,
             servings = 2,
             ketoSuitability = KetoSuitability.ADAPTABLE,
-            ketoNote = "Adaptable: omit black beans and serve over shredded lettuce or cauliflower rice for strict keto.",
+            ketoNote = "Adaptable (3 servings): 1.25 lb flank/skirt steak, avocado, and romaine are keto-friendly; omit the optional 1 cup black beans for strict keto.",
             summary = "Citrus-marinated seared steak sliced over greens with avocado, cilantro, and optional black beans.",
             ingredients = listOf(
                 RecipeIngredient("Steak (flank or skirt)", "1 lb", "steak"),
@@ -392,7 +409,9 @@ object RecipeCatalog {
                 RecipeIngredient("Avocado", "1, sliced", "avocado"),
                 RecipeIngredient("Onion", "1/2, diced", "onion"),
                 RecipeIngredient("Olive oil", "2 tbsp", "olive oil"),
-                RecipeIngredient("Black beans (omit for keto)", "1/2 cup, warmed", "black beans", optional = true)
+                RecipeIngredient("Black beans (omit for keto)", "1/2 cup, warmed", "black beans", optional = true),
+                RecipeIngredient("Cumin & garlic powder", "1.5 tsp", "cumin", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Toss steak with juice of 1 lime, olive oil, cumin, garlic powder, salt, and pepper; rest 10 minutes.",
@@ -409,7 +428,7 @@ object RecipeCatalog {
             cookTimeMinutes = 30,
             servings = 3,
             ketoSuitability = KetoSuitability.ADAPTABLE,
-            ketoNote = "Adaptable: skip pita bread and serve over cucumber-tomato salad with plain Greek yogurt sauce.",
+            ketoNote = "Adaptable (3 servings): 1 lb ground turkey, cucumber, tomatoes, and 3/4 cup plain Greek yogurt; skip pita bread and watch yogurt portion for strict keto.",
             summary = "Savory herb meatballs paired with cool cucumber-yogurt sauce and crisp vegetables.",
             ingredients = listOf(
                 RecipeIngredient("Ground beef or turkey", "1 lb", "ground beef"),
@@ -418,7 +437,9 @@ object RecipeCatalog {
                 RecipeIngredient("Cucumber", "1, diced", "cucumber"),
                 RecipeIngredient("Greek yogurt", "1/2 cup", "yogurt"),
                 RecipeIngredient("Lemon", "1", "lemon"),
-                RecipeIngredient("Tomato", "1, diced", "tomato")
+                RecipeIngredient("Tomato", "1, diced", "tomato"),
+                RecipeIngredient("Dried oregano", "1 tsp", "oregano", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Mix ground meat, egg, half the garlic, dried oregano, salt, and pepper; roll into 12 meatballs.",
@@ -435,7 +456,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 2,
             ketoSuitability = KetoSuitability.ADAPTABLE,
-            ketoNote = "Adaptable: use a light splash of vinegar or skip sweetened balsamic glaze for strict keto.",
+            ketoNote = "Adaptable (2 servings): 1 lb chicken, 4 oz mozzarella, and 1 cup cherry tomatoes; skip sweetened balsamic glaze and watch tomato portion for strict keto.",
             summary = "Seared chicken topped with ripe tomatoes, melted mozzarella, and fresh basil.",
             ingredients = listOf(
                 RecipeIngredient("Chicken breast", "1 lb", "chicken"),
@@ -443,7 +464,9 @@ object RecipeCatalog {
                 RecipeIngredient("Tomato", "2 medium, sliced", "tomato"),
                 RecipeIngredient("Fresh basil", "1/4 cup leaves", "basil"),
                 RecipeIngredient("Olive oil", "2 tbsp", "olive oil"),
-                RecipeIngredient("Garlic", "2 cloves, minced", "garlic")
+                RecipeIngredient("Garlic", "2 cloves, minced", "garlic"),
+                RecipeIngredient("Italian seasoning", "1.5 tsp", "italian seasoning", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Season chicken breasts with salt, pepper, and Italian seasoning.",
@@ -461,7 +484,7 @@ object RecipeCatalog {
             cookTimeMinutes = 18,
             servings = 2,
             ketoSuitability = KetoSuitability.ADAPTABLE,
-            ketoNote = "Adaptable: serve in crisp romaine or butter lettuce cups instead of tortillas for strict keto.",
+            ketoNote = "Adaptable (2 servings): 1 lb shrimp, 2 cups cabbage slaw, and 1 avocado; serve in lettuce cups instead of tortillas for strict keto.",
             summary = "Fast chili-lime shrimp with crunchy cabbage slaw, avocado, and cilantro.",
             ingredients = listOf(
                 RecipeIngredient("Shrimp", "1 lb, peeled", "shrimp"),
@@ -470,7 +493,9 @@ object RecipeCatalog {
                 RecipeIngredient("Avocado", "1, sliced", "avocado"),
                 RecipeIngredient("Cilantro", "1/4 cup, chopped", "cilantro"),
                 RecipeIngredient("Olive oil", "1 tbsp", "olive oil"),
-                RecipeIngredient("Tortillas or lettuce cups", "4–6", "tortilla", optional = true)
+                RecipeIngredient("Tortillas or lettuce cups", "4–6", "tortilla", optional = true),
+                RecipeIngredient("Cumin & chili powder", "1.5 tsp", "cumin", optional = false),
+                RecipeIngredient("Salt", "1/2 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Toss shredded cabbage with juice of 1 lime, a pinch of salt, and chopped cilantro.",
@@ -487,7 +512,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 3,
             ketoSuitability = KetoSuitability.ADAPTABLE,
-            ketoNote = "Adaptable: eat straight from the skillet or over zucchini instead of hoagie rolls; check sausage for low added sugar.",
+            ketoNote = "Adaptable (3 servings): 14 oz smoked sausage, 2 bell peppers, and 1 onion; check sausage label for added sugar and skip hoagie rolls for strict keto.",
             summary = "Browned Italian sausage links simmered with sweet bell peppers, onions, and garlic.",
             ingredients = listOf(
                 RecipeIngredient("Italian sausage", "1 lb, sliced", "sausage"),
@@ -514,7 +539,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 3,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Served in warm corn or flour tortillas.",
+            ketoNote = "Not keto (3 servings): built around 8 corn/flour tortillas (high starch).",
             summary = "Juicy spiced skillet chicken tucked into warm tortillas with salsa, cheese, and cilantro.",
             ingredients = listOf(
                 RecipeIngredient("Chicken breast", "1 lb, diced", "chicken"),
@@ -523,7 +548,10 @@ object RecipeCatalog {
                 RecipeIngredient("Onion", "1/2, diced", "onion"),
                 RecipeIngredient("Cilantro", "1/4 cup", "cilantro"),
                 RecipeIngredient("Lime", "1", "lime"),
-                RecipeIngredient("Salsa", "1/2 cup", "salsa", optional = true)
+                RecipeIngredient("Salsa", "1/2 cup", "salsa", optional = true),
+                RecipeIngredient("Olive oil", "1 tbsp", "olive oil", optional = false),
+                RecipeIngredient("Chili powder, cumin & garlic powder", "2 tsp total", "cumin", optional = false),
+                RecipeIngredient("Salt", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Season diced chicken with cumin, chili powder, garlic powder, and salt.",
@@ -540,7 +568,7 @@ object RecipeCatalog {
             cookTimeMinutes = 30,
             servings = 3,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Includes flour tortillas, rice, and black beans.",
+            ketoNote = "Not keto (3 servings): includes flour tortillas, rice, and black beans (high starch).",
             summary = "Hearty burritos stuffed with seasoned ground beef, black beans, rice, and melted cheddar.",
             ingredients = listOf(
                 RecipeIngredient("Ground beef", "1 lb", "ground beef"),
@@ -566,7 +594,7 @@ object RecipeCatalog {
             cookTimeMinutes = 35,
             servings = 4,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Traditional wheat pasta and tomato meat sauce.",
+            ketoNote = "Not keto (4 servings): includes 12 oz wheat spaghetti pasta and marinara sauce.",
             summary = "Rich ground beef marinara simmered with garlic and onion over al dente spaghetti.",
             ingredients = listOf(
                 RecipeIngredient("Spaghetti pasta", "12 oz", "pasta"),
@@ -574,7 +602,9 @@ object RecipeCatalog {
                 RecipeIngredient("Marinara sauce", "24 oz jar", "marinara sauce"),
                 RecipeIngredient("Onion", "1 medium, diced", "onion"),
                 RecipeIngredient("Garlic", "3 cloves, minced", "garlic"),
-                RecipeIngredient("Parmesan cheese", "1/2 cup, grated", "parmesan cheese")
+                RecipeIngredient("Parmesan cheese", "1/2 cup, grated", "parmesan cheese"),
+                RecipeIngredient("Olive oil", "1 tbsp", "olive oil", optional = false),
+                RecipeIngredient("Salt & black pepper", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Boil salted water and cook spaghetti according to package directions; reserve 1/4 cup pasta water.",
@@ -592,7 +622,7 @@ object RecipeCatalog {
             cookTimeMinutes = 25,
             servings = 2,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Served over steamed rice with a sweet soy glaze.",
+            ketoNote = "Not keto (2 servings): includes steamed rice and sweetened teriyaki glaze.",
             summary = "Flaky soy-glazed salmon over warm rice with crisp cucumber, avocado, and green onions.",
             ingredients = listOf(
                 RecipeIngredient("Salmon fillets", "2 fillets (~12 oz)", "salmon"),
@@ -618,7 +648,7 @@ object RecipeCatalog {
             cookTimeMinutes = 18,
             servings = 2,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Made with flour tortillas.",
+            ketoNote = "Not keto (2 servings): built around large flour tortillas.",
             summary = "Golden griddled tortillas stuffed with seasoned chicken, melted cheddar, and bell peppers.",
             ingredients = listOf(
                 RecipeIngredient("Chicken breast", "1/2 lb, cooked & shredded or diced", "chicken"),
@@ -643,7 +673,7 @@ object RecipeCatalog {
             cookTimeMinutes = 40,
             servings = 3,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Includes potatoes and beans.",
+            ketoNote = "Not keto (3 servings): includes russet potatoes and beans (high starch).",
             summary = "Hearty spiced beef-and-bean chili ladled over fluffy baked potatoes with cheddar.",
             ingredients = listOf(
                 RecipeIngredient("Ground beef", "1 lb", "ground beef"),
@@ -651,7 +681,9 @@ object RecipeCatalog {
                 RecipeIngredient("Black beans", "1 can", "black beans"),
                 RecipeIngredient("Tomato", "1 can diced tomatoes", "tomato"),
                 RecipeIngredient("Onion", "1 medium, diced", "onion"),
-                RecipeIngredient("Cheddar cheese", "3/4 cup, shredded", "cheddar cheese")
+                RecipeIngredient("Cheddar cheese", "3/4 cup, shredded", "cheddar cheese"),
+                RecipeIngredient("Chili powder & cumin", "2 tbsp total", "cumin", optional = false),
+                RecipeIngredient("Salt", "1 tsp", "salt", optional = false)
             ),
             prepSteps = listOf(
                 "Pierce potatoes and bake at 425°F (or microwave 8–10 minutes) until fork-tender.",
@@ -668,7 +700,7 @@ object RecipeCatalog {
             cookTimeMinutes = 20,
             servings = 2,
             ketoSuitability = KetoSuitability.NOT_KETO,
-            ketoNote = "Built on seasoned sushi rice.",
+            ketoNote = "Not keto (2 servings): built around seasoned sushi rice.",
             summary = "No-roll sushi bowl with seared salmon or shrimp, avocado, cucumber, and soy-sesame drizzle.",
             ingredients = listOf(
                 RecipeIngredient("Rice", "2 cups cooked", "rice"),

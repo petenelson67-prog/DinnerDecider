@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -35,6 +36,7 @@ import com.pete.dinnerdecider.ui.screens.FavoritesScreen
 import com.pete.dinnerdecider.ui.screens.PantryScreen
 import com.pete.dinnerdecider.ui.screens.PhotoScanScreen
 import com.pete.dinnerdecider.ui.screens.RecipeDetailScreen
+import com.pete.dinnerdecider.ui.screens.ShopScreen
 import com.pete.dinnerdecider.ui.screens.SuggestionsScreen
 import com.pete.dinnerdecider.ui.screens.WizardScreen
 import com.pete.dinnerdecider.viewmodel.DinnerViewModel
@@ -79,6 +81,7 @@ fun App() {
                             when {
                                 currentRoute == "wizard" -> "Dinner Decider"
                                 currentRoute == "suggestions" -> "Tonight's Picks"
+                                currentRoute == "shop" -> "Shop & Weekly Ads"
                                 currentRoute.startsWith("recipe/") -> "Recipe Details"
                                 currentRoute == "pantry" -> "Pantry"
                                 currentRoute == "photo" -> "Scan Photo"
@@ -110,6 +113,12 @@ fun App() {
                         onClick = { navigateTopLevel("suggestions") },
                         icon = { Icon(Icons.Filled.Search, contentDescription = "Picks") },
                         label = { Text("Picks") }
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute == "shop",
+                        onClick = { navigateTopLevel("shop") },
+                        icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = "Shop") },
+                        label = { Text("Shop") }
                     )
                     NavigationBarItem(
                         selected = currentRoute == "pantry" || currentRoute == "photo",
@@ -150,7 +159,8 @@ fun App() {
                     SuggestionsScreen(
                         vm = vm,
                         onOpenRecipe = { recipeId -> nav.navigate("recipe/$recipeId") },
-                        onEditPreferences = { navigateTopLevel("wizard") }
+                        onEditPreferences = { navigateTopLevel("wizard") },
+                        onOpenShop = { navigateTopLevel("shop") }
                     )
                 }
                 composable(
@@ -161,7 +171,15 @@ fun App() {
                     RecipeDetailScreen(
                         vm = vm,
                         recipeId = recipeId,
-                        onBack = { nav.popBackStack() }
+                        onBack = { nav.popBackStack() },
+                        onOpenShop = { navigateTopLevel("shop") }
+                    )
+                }
+                composable("shop") {
+                    ShopScreen(
+                        vm = vm,
+                        onOpenPicks = { navigateTopLevel("suggestions") },
+                        onOpenRecipe = { recipeId -> nav.navigate("recipe/$recipeId") }
                     )
                 }
                 composable("pantry") {
