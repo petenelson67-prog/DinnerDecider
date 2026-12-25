@@ -1,10 +1,16 @@
 package com.pete.dinnerdecider.logic
 
 object KetoRules {
-    private val nonKetoKeywords = setOf(
-        "tortilla", "rice", "beans", "bread", "sugar", "pasta", "corn", "potato", "tortillas"
-    )
-
-    fun isKetoFriendly(ingredients: List<String>): Boolean =
-        ingredients.none { ing -> nonKetoKeywords.any { key -> ing.contains(key, ignoreCase = true) } }
+    fun isEligible(
+        suitability: KetoSuitability,
+        ketoStrict: Boolean,
+        includeAdaptable: Boolean
+    ): Boolean {
+        if (!ketoStrict) return true
+        return when (suitability) {
+            KetoSuitability.STRICT_KETO -> true
+            KetoSuitability.ADAPTABLE -> includeAdaptable
+            KetoSuitability.NOT_KETO -> false
+        }
+    }
 }

@@ -1,0 +1,17 @@
+# Signing keys and local secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+local.properties
+
+# Build and Gradle caches
+.gradle/
+build/
+app/build/
+captures/
+
+# IDE
+.idea/
+*.iml
+.DS_Store

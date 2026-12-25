@@ -1,75 +1,355 @@
 package com.pete.dinnerdecider.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import kotlinx.coroutines.launch
-import com.pete.dinnerdecider.logic.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.pete.dinnerdecider.logic.DiningMode
+import com.pete.dinnerdecider.logic.RestaurantLookupResult
+import com.pete.dinnerdecider.logic.RestaurantOption
+import com.pete.dinnerdecider.logic.ScoredRecipe
 import com.pete.dinnerdecider.viewmodel.DinnerViewModel
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SuggestionsScreen(vm: DinnerViewModel, onBack: () -> Unit) {
-    val pantry by vm.pantry.collectAsState(emptyList())
+fun SuggestionsScreen(
+    vm: DinnerViewModel,
+    onOpenRecipe: (String) -> Unit,
+    onEditPreferences: () -> Unit
+) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val prefs by vm.preferences.collectAsState()
+    val result by vm.suggestionResult.collectAsState()
+    val favorites by vm.favorites.collectAsState()
+    val excludedIds by vm.excludedRecipeIds.collectAsState()
+    val liveResult by vm.liveRestaurantResult.collectAsState()
+    val isSearching by vm.isSearchingRestaurants.collectAsState()
+    var linkError by remember { mutableStateOf<String?>(null) }
 
-    var area by remember { mutableStateOf("Treasure Island, FL") }
-    var dealsUrl by remember { mutableStateOf("") }
-    var onlineRestaurants by remember { mutableStateOf<List<String>>(emptyList()) }
-    var deals by remember { mutableStateOf<List<String>>(emptyList()) }
-
-    val ketoStrict by vm.ketoStrictFlow.collectAsState()
-    val cuisine by vm.cuisineFlow.collectAsState()
-    val maxCookMinutes by vm.maxCookMinutesFlow.collectAsState()
-    val travelWillingness by vm.travelWillingnessFlow.collectAsState()
-
-    val q = Query(
-        ketoStrict = ketoStrict,
-        cuisine = cuisine.ifBlank { null },
-        pantry = pantry.map { it.name },
-        maxMinutes = maxCookMinutes,
-        travelWillingness = travelWillingness
-    )
-    var suggestions by remember { mutableStateOf(SuggestionEngine.suggest(q)) }
-
-    fun reroll() {
-        suggestions = SuggestionEngine.suggest(q.copy(travelWillingness = (1..10).random()))
+    val favoriteRecipeIds = remember(favorites) {
+        favorites.mapNotNull { it.recipeId }.toSet()
     }
 
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Tonight’s picks", style = MaterialTheme.typography.titleLarge)
-        suggestions.forEach { s ->
-            ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                Text(s.title, style = MaterialTheme.typography.titleMedium)
-                Text(s.reason, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { scope.launch { vm.saveFavorite(s) } }) { Text("Save Favorite") }
+    fun openExternalUrl(url: String) {
+        linkError = null
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+        } catch (t: Throwable) {
+            linkError = "Could not open Maps or browser on this device."
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val ketoSummary = when {
+                        !prefs.ketoStrict -> "Open to break keto"
+                        prefs.includeAdaptableKeto -> "Strict keto (+ adaptable)"
+                        else -> "Strict keto"
+                    }
+                    Text(
+                        "${prefs.mode.label} · $ketoSummary · ${prefs.cuisine.ifBlank { "Any" }}",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    if (prefs.mode == DiningMode.COOKING) {
+                        Text(
+                            "Max cook time: ${prefs.maxCookMinutes} min · ${result.totalEligibleCount} eligible recipes",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        Text(
+                            "Area: ${prefs.locationArea.ifBlank { "Not set" }} · Travel limit: up to ${prefs.travelLimitMiles} mi",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    TextButton(onClick = onEditPreferences) {
+                        Text("Edit Preferences")
+                    }
                 }
-            }}
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { reroll() }) { Text("Reroll") }
-            Button(onClick = onBack) { Text("Back") }
+            }
         }
 
-        Divider()
-        Text("Online lookups (optional)", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(value = area, onValueChange = { area = it }, label = { Text("Area for restaurants (city/neighborhood)") })
-        Button(enabled = vm.hasPlacesKey, onClick = {
-            scope.launch { onlineRestaurants = vm.searchRestaurants(area) }
-        }) { Text(if (vm.hasPlacesKey) "Find nearby restaurants" else "Add PLACES_API_KEY to enable") }
-        onlineRestaurants.takeIf { it.isNotEmpty() }?.let { list ->
-            Text("Nearby restaurants:")
-            list.forEach { Text("• $it") }
+        if (prefs.mode != DiningMode.COOKING) {
+            item {
+                Text(
+                    if (prefs.mode == DiningMode.TAKEOUT) "Takeout options" else "Dining out options",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            item {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Search nearby in Google Maps",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            "Opens Maps for ${prefs.cuisine.ifBlank { "any" }} ${prefs.mode.label.lowercase()} near ${prefs.locationArea.ifBlank { "your area" }} (your travel limit: ${prefs.travelLimitMiles} mi). Verify current hours and menus in Maps.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(onClick = { openExternalUrl(vm.mapsSearchUrl()) }) {
+                                Text("Open in Google Maps")
+                            }
+                            if (vm.hasLiveRestaurantLookup) {
+                                OutlinedButton(
+                                    enabled = !isSearching,
+                                    onClick = { vm.searchLiveRestaurants() }
+                                ) {
+                                    Text(if (isSearching) "Searching..." else "Search Live Places")
+                                }
+                            }
+                        }
+                        if (isSearching) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                        linkError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            val savedIdeas = vm.savedLocalRestaurantIdeas()
+            if (savedIdeas.isNotEmpty()) {
+                item {
+                    Text("Saved local ideas", style = MaterialTheme.typography.titleSmall)
+                }
+                items(savedIdeas, key = { "saved_" + it.name }) { option ->
+                    RestaurantOptionCard(option = option, onOpenMaps = { openExternalUrl(option.mapsUrl) })
+                }
+            }
+
+            when (val lr = liveResult) {
+                is RestaurantLookupResult.LiveVerified -> {
+                    item {
+                        Text("Live verified results", style = MaterialTheme.typography.titleSmall)
+                    }
+                    if (lr.places.isEmpty()) {
+                        item {
+                            Text(
+                                "No live results found for that search. Try opening Google Maps above.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    } else {
+                        items(lr.places, key = { "live_" + it.name + it.address }) { option ->
+                            RestaurantOptionCard(option = option, onOpenMaps = { openExternalUrl(option.mapsUrl) })
+                        }
+                    }
+                }
+                is RestaurantLookupResult.Error -> {
+                    item {
+                        Text(lr.userMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                is RestaurantLookupResult.Unavailable -> {
+                    item {
+                        Text(lr.userMessage, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                null -> Unit
+            }
+
+            item {
+                HorizontalDivider()
+                Spacer(Modifier.height(4.dp))
+                Text("Or cook at home instead", style = MaterialTheme.typography.titleMedium)
+            }
         }
 
-        OutlinedTextField(value = dealsUrl, onValueChange = { dealsUrl = it }, label = { Text("Store weekly ad URL (optional)") })
-        Button(onClick = { scope.launch { deals = vm.fetchDeals(dealsUrl) } }, enabled = dealsUrl.isNotBlank()) { Text("Fetch deals") }
-        deals.takeIf { it.isNotEmpty() }?.let { lines ->
-            Text("Deals (extracted):")
-            lines.take(8).forEach { Text("• $it") }
+        if (result.picks.isEmpty()) {
+            item {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            if (result.poolExhausted) "All matching recipes shown" else "No recipes match right now",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        result.explanation?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (result.adjustments.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                result.adjustments.forEach { adj ->
+                                    Button(onClick = { vm.applyAdjustment(adj) }) {
+                                        Text(adj.label)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            items(result.picks, key = { it.recipe.id }) { scored ->
+                RecipePickCard(
+                    scored = scored,
+                    isFavorite = scored.recipe.id in favoriteRecipeIds,
+                    onClick = { onOpenRecipe(scored.recipe.id) },
+                    onToggleFavorite = { scope.launch { vm.toggleFavorite(scored.recipe) } }
+                )
+            }
+
+            item {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = { vm.reroll() }) {
+                        Text("Reroll Picks")
+                    }
+                    if (excludedIds.isNotEmpty()) {
+                        OutlinedButton(onClick = { vm.resetShownPicks() }) {
+                            Text("Reset Shown")
+                        }
+                    }
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecipePickCard(
+    scored: ScoredRecipe,
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(scored.recipe.title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "${scored.recipe.cuisine} · ${scored.recipe.cookTimeMinutes} min · Serves ${scored.recipe.servings} · ${scored.recipe.ketoSuitability.label} · Score ${scored.score}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(scored.recipe.summary, style = MaterialTheme.typography.bodyMedium)
+
+            if (scored.matchedPantryIngredients.isNotEmpty()) {
+                Text(
+                    "In your pantry (${scored.matchedPantryIngredients.size}): ${scored.matchedPantryIngredients.joinToString(", ")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (scored.missingIngredients.isNotEmpty()) {
+                val preview = scored.missingIngredients.take(4).joinToString(", ")
+                val more = if (scored.missingIngredients.size > 4) " +${scored.missingIngredients.size - 4} more" else ""
+                Text(
+                    "Missing (${scored.missingIngredients.size}): $preview$more",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    "All required ingredients are in your pantry.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = onClick) { Text("View Recipe") }
+                OutlinedButton(onClick = onToggleFavorite) {
+                    Text(if (isFavorite) "Saved Favorite" else "Save Favorite")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestaurantOptionCard(
+    option: RestaurantOption,
+    onOpenMaps: () -> Unit
+) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(option.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "${option.source.label}${if (option.address.isNotBlank()) " · " + option.address else ""}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            option.note?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            Row {
+                OutlinedButton(onClick = onOpenMaps) {
+                    Text("Open in Maps")
+                }
+            }
         }
     }
 }

@@ -15,5 +15,6 @@ data class FavoriteMeal(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val keto: Boolean,
-    val cuisine: String
+    val cuisine: String,
+    val recipeId: String? = null
 )

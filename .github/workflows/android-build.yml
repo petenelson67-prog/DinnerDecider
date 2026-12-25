@@ -40,13 +40,37 @@ jobs:
             echo "PLACES_API_KEY=${{ secrets.PLACES_API_KEY }}" >> local.properties
           fi
 
+      - name: Configure stable signing keystore (when secrets are set)
+        env:
+          KEYSTORE_B64: ${{ secrets.DINNERDECIDER_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.DINNERDECIDER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DINNERDECIDER_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.DINNERDECIDER_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            KEYSTORE_FILE="$RUNNER_TEMP/dinnerdecider-signing.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "DINNERDECIDER_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "DINNERDECIDER_KEYSTORE_PASSWORD=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+            echo "DINNERDECIDER_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "DINNERDECIDER_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+            echo "Stable signing keystore configured from GitHub Actions secrets."
+          else
+            echo "Stable signing secrets not configured; falling back to ephemeral debug keystore."
+          fi
+
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug --stacktrace
+      - name: Run unit tests and build debug APK
+        run: gradle --no-daemon testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Verify APK signing fingerprint
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs "$APK_PATH"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -65,12 +89,14 @@ jobs:
             APK_PATH="$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
           fi
           ls -l "$APK_PATH"
+          NOTES="Latest debug APK built from branch ${{ github.ref_name }} at commit ${{ github.sha }} (run #${{ github.run_number }})."
           if gh release view dev-debug-latest >/dev/null 2>&1; then
             gh release upload dev-debug-latest "$APK_PATH" --clobber
+            gh release edit dev-debug-latest --target "${{ github.sha }}" --notes "$NOTES"
           else
             gh release create dev-debug-latest "$APK_PATH" \
               --prerelease \
               --target "${{ github.sha }}" \
               --title "DinnerDecider Debug APK (Latest)" \
-              --notes "Latest debug APK built from branch ${{ github.ref_name }} (run #${{ github.run_number }})."
+              --notes "$NOTES"
           fi

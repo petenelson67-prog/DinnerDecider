@@ -5,8 +5,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PantryDao {
-    @Query("SELECT * FROM pantry_items ORDER BY name")
+    @Query("SELECT * FROM pantry_items ORDER BY LOWER(name)")
     fun all(): Flow<List<PantryItem>>
+
+    @Query("SELECT * FROM pantry_items ORDER BY LOWER(name)")
+    suspend fun allSnapshot(): List<PantryItem>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(item: PantryItem)
