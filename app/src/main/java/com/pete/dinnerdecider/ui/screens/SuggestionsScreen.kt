@@ -308,7 +308,7 @@ private fun RecipePickCard(
 
             if (scored.matchedPantryIngredients.isNotEmpty()) {
                 Text(
-                    "In your pantry (${scored.matchedPantryIngredients.size}): ${scored.matchedPantryIngredients.joinToString(", ")}",
+                    "Matched in pantry — confirm qty (${scored.matchedPantryIngredients.size}): ${scored.matchedPantryIngredients.joinToString(", ")}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -323,7 +323,7 @@ private fun RecipePickCard(
                 )
             } else {
                 Text(
-                    "All required ingredients are in your pantry.",
+                    "All required ingredients matched in pantry (confirm quantities on hand).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )

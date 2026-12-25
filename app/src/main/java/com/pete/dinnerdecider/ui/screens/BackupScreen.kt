@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +30,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.pete.dinnerdecider.BuildConfig
+import com.pete.dinnerdecider.data.BackupData
+import com.pete.dinnerdecider.data.BackupParseResult
 import com.pete.dinnerdecider.viewmodel.DinnerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,7 +55,25 @@ fun BackupScreen(
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
     var pasteJson by remember { mutableStateOf("") }
-    var replaceExisting by remember { mutableStateOf(false) }
+    var pendingPreview by remember { mutableStateOf<BackupData?>(null) }
+    var pendingSourceLabel by remember { mutableStateOf("") }
+
+    fun stagePreview(rawJson: String, sourceLabel: String) {
+        when (val parsed = vm.validateBackupJson(rawJson)) {
+            is BackupParseResult.Error -> {
+                pendingPreview = null
+                pendingSourceLabel = ""
+                statusMessage = "Invalid backup (${parsed.message}) — your existing Pantry, Favorites, and Preferences were NOT changed."
+                isError = true
+            }
+            is BackupParseResult.Success -> {
+                pendingPreview = parsed.data
+                pendingSourceLabel = sourceLabel
+                statusMessage = "Backup validated. Choose Merge or Replace below to apply."
+                isError = false
+            }
+        }
+    }
 
     val exportFileLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -74,7 +91,7 @@ fun BackupScreen(
                         out.write(json.toByteArray(Charsets.UTF_8))
                     } ?: error("Could not open destination file.")
                 }
-                statusMessage = "Backup saved (${pantry.size} pantry items, ${favorites.size} favorites)."
+                statusMessage = "Backup saved (${pantry.size} pantry items, ${favorites.size} favorites, saved preferences)."
                 isError = false
             } catch (t: Throwable) {
                 statusMessage = "Export failed: ${t.message ?: t.javaClass.simpleName}"
@@ -95,19 +112,13 @@ fun BackupScreen(
             try {
                 val raw = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        input.readBytes().toString(Charsets.UTF_8)
-                    } ?: error("Could not read selected file.")
+                        input.bufferedReader(Charsets.UTF_8).readText()
+                    } ?: error("Could not open selected file.")
                 }
-                val result = vm.importBackupJson(raw, replaceExisting)
-                result.onSuccess { summary ->
-                    statusMessage = "Restored ${summary.importedPantryCount} pantry item(s) and ${summary.importedFavoritesCount} favorite(s)."
-                    isError = false
-                }.onFailure { err ->
-                    statusMessage = err.message ?: "Restore failed."
-                    isError = true
-                }
+                stagePreview(raw, "Selected backup file")
             } catch (t: Throwable) {
-                statusMessage = "Import failed: ${t.message ?: t.javaClass.simpleName}"
+                pendingPreview = null
+                statusMessage = "Could not read backup file: ${t.message ?: t.javaClass.simpleName}. Existing data was NOT changed."
                 isError = true
             }
         }
@@ -120,104 +131,167 @@ fun BackupScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Text("Backup & Restore", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "App version: ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
         ElevatedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Saved data summary", style = MaterialTheme.typography.titleMedium)
-                Text("Pantry items: ${pantry.size}", style = MaterialTheme.typography.bodyMedium)
-                Text("Favorites: ${favorites.size}", style = MaterialTheme.typography.bodyMedium)
+            Column(
+                Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("What Backup Includes", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Build: ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})",
+                    "• Confirmed Pantry items (${pantry.size} currently saved)\n• Saved Favorites (${favorites.size} currently saved)\n• Saved Preferences (mode, keto, cuisine, cook time, travel limit, preferred store)",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("What Backup Excludes", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "• Cached Publix weekly ads (re-fetched fresh from Publix)\n• Temporary camera/scan photos\n• Android system permissions",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Text("Export backup (JSON)", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Save a JSON backup of your pantry, favorites, and preferences before uninstalling or switching devices.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(onClick = { exportFileLauncher.launch("dinner-decider-backup.json") }) {
-                Text("Export to File")
-            }
-            OutlinedButton(onClick = {
-                scope.launch {
-                    try {
-                        val json = vm.exportBackupJson()
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("Dinner Decider backup", json))
-                        statusMessage = "Backup JSON copied to clipboard."
-                        isError = false
-                    } catch (t: Throwable) {
-                        statusMessage = "Copy failed: ${t.message ?: t.javaClass.simpleName}"
-                        isError = true
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("1. Export Backup", style = MaterialTheme.typography.titleMedium)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = {
+                        exportFileLauncher.launch("dinner-decider-backup.json")
+                    }) {
+                        Text("Save Backup File")
+                    }
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            val json = vm.exportBackupJson()
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cm?.setPrimaryClip(ClipData.newPlainText("DinnerDecider Backup", json))
+                            statusMessage = "Backup JSON copied to clipboard (${pantry.size} pantry, ${favorites.size} favorites)."
+                            isError = false
+                        }
+                    }) {
+                        Text("Copy Backup JSON")
                     }
                 }
-            }) { Text("Copy Backup JSON") }
-        }
-
-        HorizontalDivider()
-        Text("Restore backup (JSON)", style = MaterialTheme.typography.titleMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = replaceExisting, onCheckedChange = { replaceExisting = it })
-            Text("Replace existing pantry & favorites (unchecked merges)", style = MaterialTheme.typography.bodySmall)
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(onClick = { importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
-                Text("Import from File")
             }
         }
 
-        OutlinedTextField(
-            value = pasteJson,
-            onValueChange = { pasteJson = it },
-            label = { Text("Or paste backup JSON here") },
-            minLines = 3,
-            maxLines = 8,
-            modifier = Modifier.fillMaxWidth()
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                enabled = pasteJson.isNotBlank(),
-                onClick = {
-                    scope.launch {
-                        val res = vm.importBackupJson(pasteJson, replaceExisting)
-                        res.onSuccess { summary ->
-                            statusMessage = "Restored ${summary.importedPantryCount} pantry item(s) and ${summary.importedFavoritesCount} favorite(s)."
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("2. Validate & Restore Backup", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Backups are validated and previewed first before changing any saved records. Invalid backups never modify your data.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(onClick = {
+                    importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                }) {
+                    Text("Pick Backup File to Preview")
+                }
+
+                HorizontalDivider()
+                Text("Or paste backup JSON below:", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    value = pasteJson,
+                    onValueChange = { pasteJson = it },
+                    label = { Text("Backup JSON") },
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = { stagePreview(pasteJson, "Pasted JSON") },
+                    enabled = pasteJson.isNotBlank()
+                ) {
+                    Text("Validate & Preview Pasted JSON")
+                }
+            }
+        }
+
+        pendingPreview?.let { preview ->
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Restore Preview ($pendingSourceLabel)", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Found: ${preview.pantry.size} pantry item(s), ${preview.favorites.size} favorite(s)" +
+                            if (preview.preferences != null) ", and saved preferences." else ".",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "• Merge: keeps all current Pantry & Favorites and adds items from backup without duplicates.\n" +
+                            "• Replace: clears current Pantry & Favorites first, then restores only what is in the backup.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(onClick = {
+                            scope.launch {
+                                val summary = vm.applyValidatedBackup(preview, replaceExisting = false)
+                                pendingPreview = null
+                                statusMessage = "Merged backup: ${summary.importedPantryCount} pantry item(s), ${summary.importedFavoritesCount} favorite(s)."
+                                isError = false
+                            }
+                        }) {
+                            Text("Merge with Existing")
+                        }
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                val summary = vm.applyValidatedBackup(preview, replaceExisting = true)
+                                pendingPreview = null
+                                statusMessage = "Replaced existing data with backup: ${summary.importedPantryCount} pantry item(s), ${summary.importedFavoritesCount} favorite(s)."
+                                isError = false
+                            }
+                        }) {
+                            Text("Replace Existing")
+                        }
+                        OutlinedButton(onClick = {
+                            pendingPreview = null
+                            statusMessage = "Restore cancelled — existing data unchanged."
                             isError = false
-                            pasteJson = ""
-                        }.onFailure { err ->
-                            statusMessage = err.message ?: "Restore failed."
-                            isError = true
+                        }) {
+                            Text("Cancel")
                         }
                     }
                 }
-            ) { Text("Restore Pasted JSON") }
-            OutlinedButton(onClick = onBack) { Text("Back") }
+            }
         }
 
         statusMessage?.let { msg ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Text(
-                    msg,
-                    Modifier.padding(12.dp),
+                    text = msg,
+                    modifier = Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             }
         }
 
+        OutlinedButton(onClick = onBack) {
+            Text("Back")
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

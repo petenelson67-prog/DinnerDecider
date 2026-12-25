@@ -337,7 +337,7 @@ fun ShopScreen(
                                 FilterChip(
                                     selected = true,
                                     onClick = { vm.toggleRecipeInShoppingPlan(r.id) },
-                                    label = { Text("${r.title} ✕") }
+                                    label = { Text("${r.title} (Serves ${r.servings}) ✕") }
                                 )
                             }
                         }
@@ -351,7 +351,7 @@ fun ShopScreen(
                         // Coverage & 3-concept Pricing Summary
                         val covText = when {
                             shoppingList.totalBuyCount == 0 ->
-                                "Everything needed is already in your confirmed pantry!"
+                                "All required ingredients matched in your confirmed pantry — confirm you have enough quantity on hand."
                             shoppingList.isPartialPricing ->
                                 "Partial pricing: ${shoppingList.pricedBuyCount} of ${shoppingList.totalBuyCount} buy items matched to current ads"
                             else ->
@@ -363,7 +363,7 @@ fun ShopScreen(
                             val label = if (shoppingList.isPartialPricing) "Partial checkout estimate" else "Estimated checkout cost"
                             Text(
                                 "$label: ~$" + String.format(Locale.US, "%.2f", checkout) +
-                                    " (for ${shoppingList.pricedBuyCount} matched item(s) at register; unpriced items excluded)",
+                                    " (required purchases for full recipe servings across ${shoppingList.pricedBuyCount} matched item(s); unpriced items excluded)",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -401,7 +401,7 @@ fun ShopScreen(
         if (shoppingList.inConfirmedPantry.isNotEmpty()) {
             item {
                 Text(
-                    "Already in Your Confirmed Pantry (${shoppingList.inConfirmedPantry.size})",
+                    "Matched in Your Confirmed Pantry — Confirm Quantities (${shoppingList.inConfirmedPantry.size})",
                     style = MaterialTheme.typography.titleMedium
                 )
             }

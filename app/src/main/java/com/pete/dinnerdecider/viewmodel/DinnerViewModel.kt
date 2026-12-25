@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.pete.dinnerdecider.BuildConfig
 import com.pete.dinnerdecider.data.AppDatabase
 import com.pete.dinnerdecider.data.BackupCodec
+import com.pete.dinnerdecider.data.BackupData
 import com.pete.dinnerdecider.data.BackupParseResult
 import com.pete.dinnerdecider.data.FavoriteMeal
 import com.pete.dinnerdecider.data.PantryItem
@@ -37,7 +38,9 @@ import com.pete.dinnerdecider.ml.ImageLabeler
 import com.pete.dinnerdecider.ml.PhotoCaptureHelper
 import com.pete.dinnerdecider.ml.PhotoDecodeResult
 import com.pete.dinnerdecider.net.PlacesClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +53,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 data class BackupSummary(
     val importedPantryCount: Int,
@@ -81,6 +85,8 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     val storeOffersState: StateFlow<StoreOffersLoadResult?> = _storeOffersState.asStateFlow()
 
     private val _isLoadingOffers = MutableStateFlow(false)
+    private val offersRequestCounter = AtomicLong(0L)
+    private var offersFetchJob: Job? = null
     val isLoadingOffers: StateFlow<Boolean> = _isLoadingOffers.asStateFlow()
 
     private val _shoppingPlanRecipeIds = MutableStateFlow<List<String>>(emptyList())
@@ -222,13 +228,49 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
             _preferences.value.preferredStoreNumber
         )
         val date = _selectedShopDate.value
-        viewModelScope.launch {
-            _isLoadingOffers.value = true
-            val result = withContext(Dispatchers.IO) {
-                storeOffersRepo.loadOffers(store, date, forceRefresh = forceRefresh)
+        val targetStoreKey = "${store.chain.name}:${store.storeNumber}"
+        val requestId = offersRequestCounter.incrementAndGet()
+
+        // Cancel any previous in-flight request so rapid store/date changes cannot race.
+        offersFetchJob?.cancel()
+        _isLoadingOffers.value = true
+
+        offersFetchJob = viewModelScope.launch {
+            try {
+                val result = storeOffersRepo.loadOffers(store, date, forceRefresh = forceRefresh)
+                val currentStore = KnownStores.resolve(
+                    _preferences.value.preferredStoreChain,
+                    _preferences.value.preferredStoreNumber
+                )
+                val currentStoreKey = "${currentStore.chain.name}:${currentStore.storeNumber}"
+                // Drop stale responses if user changed store or date while this fetch was in flight.
+                if (requestId == offersRequestCounter.get() &&
+                    targetStoreKey == currentStoreKey &&
+                    date == _selectedShopDate.value
+                ) {
+                    _storeOffersState.value = result
+                    _isLoadingOffers.value = false
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                val currentStore = KnownStores.resolve(
+                    _preferences.value.preferredStoreChain,
+                    _preferences.value.preferredStoreNumber
+                )
+                val currentStoreKey = "${currentStore.chain.name}:${currentStore.storeNumber}"
+                if (requestId == offersRequestCounter.get() &&
+                    targetStoreKey == currentStoreKey &&
+                    date == _selectedShopDate.value
+                ) {
+                    _storeOffersState.value = StoreOffersLoadResult.Error(
+                        store = store,
+                        message = t.message ?: "Could not load store offers right now.",
+                        officialUrl = store.officialUrl
+                    )
+                    _isLoadingOffers.value = false
+                }
             }
-            _storeOffersState.value = result
-            _isLoadingOffers.value = false
         }
     }
 
@@ -326,35 +368,37 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
         BackupCodec.encode(pantryItems, favItems, _preferences.value)
     }
 
+    fun validateBackupJson(rawJson: String): BackupParseResult = BackupCodec.decode(rawJson)
+
+    suspend fun applyValidatedBackup(data: BackupData, replaceExisting: Boolean): BackupSummary =
+        withContext(Dispatchers.IO) {
+            if (replaceExisting) {
+                pantryRepo.clear()
+                favoritesRepo.clear()
+            }
+            data.pantry.forEach { entry ->
+                pantryRepo.upsert(entry.name, entry.qty)
+            }
+            data.favorites.forEach { fav ->
+                favoritesRepo.saveRaw(fav.title, fav.keto, fav.cuisine, fav.recipeId)
+            }
+            if (data.preferences != null) {
+                _preferences.value = data.preferences
+                prefsStore.save(data.preferences)
+                _excludedRecipeIds.value = emptySet()
+            }
+            BackupSummary(
+                importedPantryCount = data.pantry.size,
+                importedFavoritesCount = data.favorites.size,
+                restoredPreferences = data.preferences != null
+            )
+        }
+
     suspend fun importBackupJson(rawJson: String, replaceExisting: Boolean): Result<BackupSummary> =
         withContext(Dispatchers.IO) {
             when (val parsed = BackupCodec.decode(rawJson)) {
                 is BackupParseResult.Error -> Result.failure(IllegalArgumentException(parsed.message))
-                is BackupParseResult.Success -> {
-                    val data = parsed.data
-                    if (replaceExisting) {
-                        pantryRepo.clear()
-                        favoritesRepo.clear()
-                    }
-                    data.pantry.forEach { entry ->
-                        pantryRepo.upsert(entry.name, entry.qty)
-                    }
-                    data.favorites.forEach { fav ->
-                        favoritesRepo.saveRaw(fav.title, fav.keto, fav.cuisine, fav.recipeId)
-                    }
-                    if (data.preferences != null) {
-                        _preferences.value = data.preferences
-                        prefsStore.save(data.preferences)
-                        _excludedRecipeIds.value = emptySet()
-                    }
-                    Result.success(
-                        BackupSummary(
-                            importedPantryCount = data.pantry.size,
-                            importedFavoritesCount = data.favorites.size,
-                            restoredPreferences = data.preferences != null
-                        )
-                    )
-                }
+                is BackupParseResult.Success -> Result.success(applyValidatedBackup(parsed.data, replaceExisting))
             }
         }
 }

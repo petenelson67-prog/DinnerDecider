@@ -1,4 +1,5 @@
 import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
+import org.gradle.api.GradleException
 import java.io.File
 
 plugins {
@@ -15,9 +16,10 @@ android {
         applicationId = "com.pete.dinnerdecider"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.1.1-debug-rc1"
+        versionCode = 8
+        versionName = "2.1.2-rc1"
 
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
         val placesKey: String = gradleLocalProperties(rootDir, providers).getProperty("PLACES_API_KEY") ?: ""
@@ -32,12 +34,36 @@ android {
         ?: gradleLocalProperties(rootDir, providers).getProperty("DINNERDECIDER_KEY_ALIAS")
     val keyPasswordValue = System.getenv("DINNERDECIDER_KEY_PASSWORD")
         ?: gradleLocalProperties(rootDir, providers).getProperty("DINNERDECIDER_KEY_PASSWORD")
+    val requirePersistentSigning = (
+        System.getenv("DINNERDECIDER_REQUIRE_PERSISTENT_SIGNING")
+            ?: gradleLocalProperties(rootDir, providers).getProperty("DINNERDECIDER_REQUIRE_PERSISTENT_SIGNING")
+            ?: "false"
+        ).equals("true", ignoreCase = true)
 
-    val hasStableSigning = !keystorePath.isNullOrBlank() &&
-        File(keystorePath).isFile &&
-        !keystorePassword.isNullOrBlank() &&
-        !keyAliasValue.isNullOrBlank() &&
-        !keyPasswordValue.isNullOrBlank()
+    val providedCount = listOf(keystorePath, keystorePassword, keyAliasValue, keyPasswordValue)
+        .count { !it.isNullOrBlank() }
+
+    if (providedCount in 1..3) {
+        throw GradleException(
+            "Signing configuration is incomplete ($providedCount of 4 values provided). " +
+                "Provide all 4 DINNERDECIDER_KEYSTORE_* values or none — refusing to silently fall back to an ephemeral debug key."
+        )
+    }
+
+    if (providedCount == 4 && !File(keystorePath!!).isFile) {
+        throw GradleException(
+            "DINNERDECIDER_KEYSTORE_PATH does not point to an existing file — refusing to silently fall back to an ephemeral debug key."
+        )
+    }
+
+    val hasStableSigning = providedCount == 4 && File(keystorePath!!).isFile
+
+    if (requirePersistentSigning && !hasStableSigning) {
+        throw GradleException(
+            "DINNERDECIDER_REQUIRE_PERSISTENT_SIGNING=true is enabled, but persistent signing credentials are missing. " +
+                "Refusing to fall back to an ephemeral debug keystore."
+        )
+    }
 
     signingConfigs {
         if (hasStableSigning) {
@@ -103,6 +129,7 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.2.1")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
@@ -123,4 +150,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.12.2")
     testImplementation("androidx.test:core:1.5.0")
     testImplementation("androidx.room:room-testing:2.6.1")
+
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.1")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }

@@ -117,7 +117,7 @@ fun RecipeDetailScreen(
             val matchLine = if (matched.isEmpty()) {
                 "Pantry check: 0 ingredients matched · ${missing.count { !it.optional }} needed"
             } else {
-                "Pantry check: ${matched.size} in pantry · ${missing.count { !it.optional }} needed"
+                "Pantry check (Serves ${recipe.servings}): ${matched.size} matched in pantry (confirm quantities) · ${missing.count { !it.optional }} needed"
             }
             Text("Ingredients", style = MaterialTheme.typography.titleMedium)
             Text(matchLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -141,7 +141,7 @@ fun RecipeDetailScreen(
                         )
                     }
                     Text(
-                        text = if (inPantry) "In pantry" else if (ing.optional) "Optional" else "Need",
+                        text = if (inPantry) "In pantry (confirm qty)" else if (ing.optional) "Optional" else "Need",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (inPantry) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )

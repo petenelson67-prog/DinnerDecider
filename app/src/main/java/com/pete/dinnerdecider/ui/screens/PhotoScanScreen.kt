@@ -257,7 +257,7 @@ fun PhotoScanScreen(vm: DinnerViewModel, onBack: () -> Unit) {
             PhotoScanStatus.Idle -> Unit
             PhotoScanStatus.Analyzing -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Reading and analyzing photo...", style = MaterialTheme.typography.bodySmall)
+                Text("Photo captured — running offline label check (capture does not guarantee ingredient recognition)...", style = MaterialTheme.typography.bodySmall)
             }
             is PhotoScanStatus.PermissionDenied -> {
                 ElevatedCard(Modifier.fillMaxWidth()) {
@@ -282,7 +282,7 @@ fun PhotoScanScreen(vm: DinnerViewModel, onBack: () -> Unit) {
             is PhotoScanStatus.NoSpecificIngredients -> {
                 ElevatedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("No specific ingredients detected", style = MaterialTheme.typography.titleSmall)
+                        Text("Photo captured — no specific ingredients confirmed", style = MaterialTheme.typography.titleSmall)
                         Text(
                             "Offline ML found ${s.rawLabelCount} general visual label(s) (such as shelves, packaging, or broad categories), not specific pantry ingredients. Add items manually below instead.",
                             style = MaterialTheme.typography.bodySmall
