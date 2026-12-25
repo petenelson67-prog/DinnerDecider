@@ -5,6 +5,9 @@ on:
   push:
     branches: [ fix/build-and-core-flow ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -51,3 +54,23 @@ jobs:
           name: DinnerDecider-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Publish debug APK pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            APK_PATH="$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
+          fi
+          ls -l "$APK_PATH"
+          if gh release view dev-debug-latest >/dev/null 2>&1; then
+            gh release upload dev-debug-latest "$APK_PATH" --clobber
+          else
+            gh release create dev-debug-latest "$APK_PATH" \
+              --prerelease \
+              --target "${{ github.sha }}" \
+              --title "DinnerDecider Debug APK (Latest)" \
+              --notes "Latest debug APK built from branch ${{ github.ref_name }} (run #${{ github.run_number }})."
+          fi
