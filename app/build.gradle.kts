@@ -14,8 +14,8 @@ android {
         applicationId = "com.pete.dinnerdecider"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2-debug"
+        versionCode = 4
+        versionName = "1.3-debug"
 
         vectorDrawables.useSupportLibrary = true
 

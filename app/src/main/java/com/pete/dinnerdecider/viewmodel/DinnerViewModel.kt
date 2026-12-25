@@ -65,19 +65,32 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     private val labeler by lazy { ImageLabeler() }
 
     suspend fun loadBitmap(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
-        val ctx = getApplication<Application>()
-        val src = ctx.contentResolver.openInputStream(uri) ?: return@withContext null
-        val bmp = android.graphics.BitmapFactory.decodeStream(src)
-        src.close()
-        bmp
+        try {
+            val ctx = getApplication<Application>()
+            // Decode bounds first and downsample so large gallery photos don't run out of memory.
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                ?: return@withContext null
+            var sample = 1
+            val maxDim = 1600
+            while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) sample *= 2
+            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+            ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+        } catch (t: Throwable) {
+            null
+        }
     }
 
     suspend fun labelBitmap(bmp: Bitmap): List<String> = withContext(Dispatchers.Default) {
+        try {
         labeler.labels(bmp)
             .map { it.lowercase() }
             .map { it.replace("food", "").trim() }
             .filter { it.isNotBlank() }
             .distinct()
+        } catch (t: Throwable) {
+            emptyList()
+        }
     }
 
     val hasPlacesKey: Boolean get() = BuildConfig.PLACES_API_KEY.isNotBlank()
