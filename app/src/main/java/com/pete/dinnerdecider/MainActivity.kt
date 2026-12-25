@@ -23,6 +23,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -106,31 +108,31 @@ fun App() {
                         selected = currentRoute == "wizard",
                         onClick = { navigateTopLevel("wizard") },
                         icon = { Icon(Icons.Filled.Home, contentDescription = "Decide") },
-                        label = { Text("Decide") }
+                        label = { NavLabel("Decide") }
                     )
                     NavigationBarItem(
                         selected = currentRoute == "suggestions" || currentRoute.startsWith("recipe/"),
                         onClick = { navigateTopLevel("suggestions") },
                         icon = { Icon(Icons.Filled.Search, contentDescription = "Picks") },
-                        label = { Text("Picks") }
+                        label = { NavLabel("Picks") }
                     )
                     NavigationBarItem(
                         selected = currentRoute == "shop",
                         onClick = { navigateTopLevel("shop") },
                         icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = "Shop") },
-                        label = { Text("Shop") }
+                        label = { NavLabel("Shop") }
                     )
                     NavigationBarItem(
                         selected = currentRoute == "pantry" || currentRoute == "photo",
                         onClick = { navigateTopLevel("pantry") },
                         icon = { Icon(Icons.Filled.List, contentDescription = "Pantry") },
-                        label = { Text("Pantry") }
+                        label = { NavLabel("Pantry") }
                     )
                     NavigationBarItem(
                         selected = currentRoute == "favorites",
                         onClick = { navigateTopLevel("favorites") },
                         icon = { Icon(Icons.Filled.Favorite, contentDescription = "Favorites") },
-                        label = { Text("Favorites") }
+                        label = { NavLabel("Saved") }
                     )
                 }
             }
@@ -210,4 +212,15 @@ fun App() {
             }
         }
     }
+}
+
+@Composable
+private fun NavLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis
+    )
 }

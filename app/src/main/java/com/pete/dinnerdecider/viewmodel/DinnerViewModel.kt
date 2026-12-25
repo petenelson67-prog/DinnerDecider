@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -122,7 +123,7 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
                 validStoreOffers = extractValidOffers(offersState)
             )
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
         SuggestionEngine.suggest(SuggestionQuery())
@@ -143,7 +144,7 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
             shoppingDate = shopDate,
             store = store
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
         ShoppingListBuilder.build(

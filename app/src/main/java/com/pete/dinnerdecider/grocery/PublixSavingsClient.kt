@@ -8,8 +8,10 @@ import java.util.concurrent.TimeUnit
 
 open class PublixSavingsClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(20, TimeUnit.SECONDS)
         .build()
 ) {
     open fun fetchStoreOffers(
@@ -197,12 +199,13 @@ open class PublixSavingsClient(
             .replace("&cent;", "¢")
             .replace("&nbsp;", " ")
             .replace("&quot;", "\"")
-            .replace(Regex("""\s+"""), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .trim()
 
     companion object {
         const val ENDPOINT = "https://services.publix.com/api/v4/savings"
         private val MULTI_FOR_PRICE_REGEX = Regex("""(\d+)\s+for\s+\$(\d+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
+        private val WHITESPACE_REGEX = Regex("""\s+""")
         private val EXPLICIT_MIN_REGEX = Regex("""(?:must buy|when you buy|minimum purchase of|min\.?\s*purchase)\s+(\d+)""", RegexOption.IGNORE_CASE)
     }
 }

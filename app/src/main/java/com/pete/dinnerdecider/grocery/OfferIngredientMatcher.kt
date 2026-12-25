@@ -97,7 +97,10 @@ object OfferIngredientMatcher {
         val key = IngredientMatcher.normalize(ingredient.matchKey)
         if (key.isEmpty()) return null
 
-        val matchingOffers = validOffers.filter { offerMatchesIngredient(offer = it, canonicalKey = key) }
+        val index = indexFor(validOffers)
+        val matchingOffers = index.prepared
+            .filter { preparedMatchesIngredient(it, key) }
+            .map { it.offer }
         if (matchingOffers.isEmpty()) return null
 
         val priced = matchingOffers.map { offer ->
@@ -112,17 +115,18 @@ object OfferIngredientMatcher {
         ).first()
     }
 
-    internal fun offerMatchesIngredient(offer: StoreOffer, canonicalKey: String): Boolean {
-        if (offer.categories.any { it.lowercase() in nonFoodCategories }) return false
+    internal fun offerMatchesIngredient(offer: StoreOffer, canonicalKey: String): Boolean =
+        preparedMatchesIngredient(prepare(offer), canonicalKey)
 
-        val titleLower = offer.title.lowercase()
-        val descLower = offer.description.lowercase()
-        val combined = "$titleLower $descLower"
+    private fun preparedMatchesIngredient(prepared: PreparedOffer, canonicalKey: String): Boolean {
+        if (prepared.nonFood) return false
+        val combined = prepared.combined
+        val titleLower = prepared.titleLower
 
         // Reject processed/prepared variants unless the target ingredient itself IS that term
-        for (bad in disallowedPreparedTerms) {
+        for (bad in prepared.disallowedHits) {
             if (canonicalKey.contains(bad)) continue
-            if (containsWord(combined, bad)) return false
+            return false
         }
 
         // Special compound guards
@@ -138,8 +142,55 @@ object OfferIngredientMatcher {
         return phrases.any { phrase -> containsWord(titleLower, phrase) }
     }
 
+    private class PreparedOffer(
+        val offer: StoreOffer,
+        val titleLower: String,
+        val combined: String,
+        val nonFood: Boolean,
+        val disallowedHits: List<String>
+    )
+
+    private class OfferIndex(
+        val source: List<StoreOffer>,
+        val prepared: List<PreparedOffer>
+    )
+
+    private val indexLock = Any()
+    private var lastIndex: OfferIndex? = null
+
+    /**
+     * Normalize each offer once per refresh (lowercase + precomputed processed-term hits)
+     * and reuse that index for every ingredient lookup against the same offer list.
+     */
+    private fun indexFor(offers: List<StoreOffer>): OfferIndex {
+        synchronized(indexLock) {
+            val existing = lastIndex
+            if (existing != null && existing.source === offers) return existing
+            val built = OfferIndex(offers, offers.map(::prepare))
+            lastIndex = built
+            return built
+        }
+    }
+
+    private fun prepare(offer: StoreOffer): PreparedOffer {
+        val titleLower = offer.title.lowercase()
+        val descLower = offer.description.lowercase()
+        val combined = "$titleLower $descLower"
+        val nonFood = offer.categories.any { it.lowercase() in nonFoodCategories }
+        val hits = if (nonFood) {
+            emptyList()
+        } else {
+            disallowedPreparedTerms.filter { containsWord(combined, it) }
+        }
+        return PreparedOffer(offer, titleLower, combined, nonFood, hits)
+    }
+
+    private val wordRegexCache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
+
     private fun containsWord(haystack: String, needle: String): Boolean {
-        val pattern = Regex("\\b" + Regex.escape(needle) + "\\b", RegexOption.IGNORE_CASE)
+        val pattern = wordRegexCache.getOrPut(needle) {
+            Regex("\\b" + Regex.escape(needle) + "\\b", RegexOption.IGNORE_CASE)
+        }
         return pattern.containsMatchIn(haystack)
     }
 

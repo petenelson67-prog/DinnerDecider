@@ -2,6 +2,8 @@ package com.pete.dinnerdecider.grocery
 
 import com.pete.dinnerdecider.data.CachedStoreOfferEntity
 import com.pete.dinnerdecider.data.StoreOffersDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class StoreOffersRepository(
     private val dao: StoreOffersDao,
@@ -11,6 +13,14 @@ class StoreOffersRepository(
         store: PreferredStore,
         shoppingDate: ShopDate,
         forceRefresh: Boolean = false
+    ): StoreOffersLoadResult = withContext(Dispatchers.IO) {
+        loadOffersBlocking(store, shoppingDate, forceRefresh)
+    }
+
+    private suspend fun loadOffersBlocking(
+        store: PreferredStore,
+        shoppingDate: ShopDate,
+        forceRefresh: Boolean
     ): StoreOffersLoadResult {
         if (store.chain == StoreChain.DETWILERS) {
             return StoreOffersLoadResult.Unavailable(
