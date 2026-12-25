@@ -24,27 +24,15 @@ import com.pete.dinnerdecider.BuildConfig
 class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     private val _ketoStrict = MutableStateFlow(true)
     val ketoStrictFlow: StateFlow<Boolean> = _ketoStrict.asStateFlow()
-    var ketoStrict: Boolean
-        get() = _ketoStrict.value
-        private set(value) { _ketoStrict.value = value }
 
     private val _cuisine = MutableStateFlow("Mexican")
     val cuisineFlow: StateFlow<String> = _cuisine.asStateFlow()
-    var cuisine: String
-        get() = _cuisine.value
-        private set(value) { _cuisine.value = value }
 
     private val _maxCookMinutes = MutableStateFlow(30)
     val maxCookMinutesFlow: StateFlow<Int> = _maxCookMinutes.asStateFlow()
-    var maxCookMinutes: Int
-        get() = _maxCookMinutes.value
-        private set(value) { _maxCookMinutes.value = value }
 
     private val _travelWillingness = MutableStateFlow(5)
     val travelWillingnessFlow: StateFlow<Int> = _travelWillingness.asStateFlow()
-    var travelWillingness: Int
-        get() = _travelWillingness.value
-        private set(value) { _travelWillingness.value = value }
 
     fun setKetoStrict(value: Boolean) { _ketoStrict.value = value }
     fun setCuisine(value: String) { _cuisine.value = value }
@@ -70,7 +58,7 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun clearPantry() = pantryRepo.clear()
 
     suspend fun saveFavorite(s: MealSuggestion) {
-        favoritesRepo.save(s.title, s.keto, cuisine)
+        favoritesRepo.save(s.title, s.keto, _cuisine.value)
     }
 
     private val labeler = ImageLabeler()
@@ -96,7 +84,7 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     private val stores by lazy { StoresClient() }
 
     suspend fun searchRestaurants(area: String): List<String> = withContext(Dispatchers.IO) {
-        places.restaurantsInArea(area, cuisine.ifBlank { "mexican" })
+        places.restaurantsInArea(area, _cuisine.value.ifBlank { "mexican" })
     }
 
     suspend fun fetchDeals(url: String): List<String> = withContext(Dispatchers.IO) {
