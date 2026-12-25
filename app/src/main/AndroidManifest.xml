@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
+        android:name=".DinnerDeciderApp"
         android:allowBackup="true"
         android:label="Dinner Decider"
         android:icon="@mipmap/ic_launcher"
@@ -13,6 +14,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false"
+            android:process=":crash"
+            android:theme="@android:style/Theme.DeviceDefault.Light"
+            android:label="Dinner Decider crash" />
     </application>
 
     <uses-permission android:name="android.permission.CAMERA"/>

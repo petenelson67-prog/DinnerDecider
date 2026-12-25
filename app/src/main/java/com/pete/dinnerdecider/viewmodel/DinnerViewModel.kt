@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.pete.dinnerdecider.data.ReposProvider
@@ -49,8 +50,8 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
     private val pantryRepo = ReposProvider.pantry(app)
     private val favoritesRepo = ReposProvider.favorites(app)
 
-    val pantry = pantryRepo.all().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val favorites = favoritesRepo.all().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val pantry = pantryRepo.all().catch { emit(emptyList()) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val favorites = favoritesRepo.all().catch { emit(emptyList()) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     suspend fun addPantry(name: String) = pantryRepo.upsert(name)
     suspend fun addPantryMany(names: List<String>) = pantryRepo.upsertMany(names)
@@ -61,7 +62,7 @@ class DinnerViewModel(app: Application) : AndroidViewModel(app) {
         favoritesRepo.save(s.title, s.keto, _cuisine.value)
     }
 
-    private val labeler = ImageLabeler()
+    private val labeler by lazy { ImageLabeler() }
 
     suspend fun loadBitmap(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
         val ctx = getApplication<Application>()

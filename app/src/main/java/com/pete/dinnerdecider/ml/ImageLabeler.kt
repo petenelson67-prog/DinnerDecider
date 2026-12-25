@@ -8,15 +8,19 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 class ImageLabeler {
-    private val labeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
+    private val labeler by lazy { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
 
     suspend fun labels(bitmap: Bitmap): List<String> =
         suspendCancellableCoroutine { cont ->
-            val image = InputImage.fromBitmap(bitmap, 0)
-            labeler.process(image)
-                .addOnSuccessListener { labels ->
-                    cont.resume(labels.map { it.text })
-                }
-                .addOnFailureListener { _ -> cont.resume(emptyList()) }
+            try {
+                val image = InputImage.fromBitmap(bitmap, 0)
+                labeler.process(image)
+                    .addOnSuccessListener { labels ->
+                        cont.resume(labels.map { it.text })
+                    }
+                    .addOnFailureListener { _ -> cont.resume(emptyList()) }
+            } catch (_: Throwable) {
+                cont.resume(emptyList())
+            }
         }
 }

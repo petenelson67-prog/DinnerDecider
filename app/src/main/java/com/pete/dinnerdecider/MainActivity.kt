@@ -15,8 +15,16 @@ import com.pete.dinnerdecider.viewmodel.DinnerViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { App() }
+        try {
+            super.onCreate(savedInstanceState)
+            setContent { App() }
+        } catch (t: Throwable) {
+            try {
+                DinnerDeciderApp.showCrash(this, Thread.currentThread(), t)
+            } catch (_: Throwable) {
+            }
+            finish()
+        }
     }
 }
 
