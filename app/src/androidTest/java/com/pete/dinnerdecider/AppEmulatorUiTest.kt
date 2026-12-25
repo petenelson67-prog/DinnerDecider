@@ -51,7 +51,7 @@ class AppEmulatorUiTest {
         // 4. Pantry tab (starts empty — confirmed pantry only)
         composeRule.onNodeWithText("Pantry").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Pantry").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Pantry")[0].assertIsDisplayed()
 
         // 5. Saved (Favorites) tab
         composeRule.onNodeWithText("Saved").performClick()
